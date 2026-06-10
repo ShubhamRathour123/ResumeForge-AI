@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  image     String?
+  plan      String   @default("free")
+  resumes   Resume[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Resume {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  country   String
+  profession String
+  template  String
+  data      Json
+  versions  ResumeVersion[]
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ResumeVersion {
+  id        String   @id @default(cuid())
+  resumeId  String
+  name      String
+  data      Json
+  atsScore  Int?
+  resume    Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model CoverLetter {
+  id        String   @id @default(cuid())
+  userId    String
+  jobTitle  String
+  company   String
+  tone      String
+  body      String
+  createdAt DateTime @default(now())
+}
+
+model AtsReport {
+  id        String   @id @default(cuid())
+  userId    String
+  resumeId  String?
+  score     Int
+  report    Json
+  createdAt DateTime @default(now())
+}
