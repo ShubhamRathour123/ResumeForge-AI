@@ -1,6 +1,7 @@
 'use client';
 
-import { Save } from 'lucide-react';
+import { Download, Plus, Save } from 'lucide-react';
+import { useRef } from 'react';
 import { TemplateProvider } from '@/components/templates/TemplateProvider';
 import { countryFormats } from '@/data/countries';
 import { professionPresets } from '@/data/professions';
@@ -20,7 +21,32 @@ const steps: { id: BuilderStep; label: string }[] = [
 ];
 
 export function BuilderClient() {
-  const { builderStep, resumeData, setBuilderStep, setCountry, setProfession, setTemplate, updatePersonalInfo, updateSummary, updateSkills, loadProfessionPreset, saveDraft } = useResumeStore();
+  const saveTimer = useRef<ReturnType<typeof setTimeout>>();
+  const { builderStep, resumeData, draftSaveStatus, setBuilderStep, setCountry, setTemplate, updatePersonalInfo, updateSummary, updateSkills, updateLanguages, addExperience, updateExperience, addEducation, updateEducation, addProject, updateProject, addCertification, updateCertification, loadProfessionPreset, saveDraft, setDraftSaveStatus } = useResumeStore();
+  const stepIndex = steps.findIndex(step => step.id === builderStep);
+
+  const addCurrentItem = () => {
+    if (builderStep === 'experience') addExperience({ id: crypto.randomUUID(), company: '', position: '', location: '', startDate: '', endDate: '', current: false, bullets: [''] });
+    if (builderStep === 'education') addEducation({ id: crypto.randomUUID(), institution: '', degree: '', major: '', location: '', graduationDate: '' });
+    if (builderStep === 'projects') addProject({ id: crypto.randomUUID(), name: '', role: '', bullets: [''], technologies: [] });
+    if (builderStep === 'certifications') addCertification({ id: crypto.randomUUID(), name: '', issuer: '', dateObtained: '' });
+  };
+
+  const persistDraft = () => {
+    saveDraft();
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(async () => {
+      try {
+        const snapshot = useResumeStore.getState().resumeData;
+        const response = await fetch('/api/resumes/draft', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(snapshot) });
+        setDraftSaveStatus(response.ok ? 'saved' : 'error');
+      } catch {
+        setDraftSaveStatus('error');
+      }
+    }, 500);
+  };
+
+  const nextStep = () => setBuilderStep(steps[Math.min(stepIndex + 1, steps.length - 1)].id);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
@@ -32,18 +58,43 @@ export function BuilderClient() {
             ))}
           </div>
         </div>
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <h1 className="text-xl font-bold text-ink">Resume Builder</h1>
+        <div className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+          <h1 className="text-xl font-bold text-ink dark:text-white">Resume Builder</h1>
           <div className="mt-4 grid gap-3">
-            <input aria-label="Full name" placeholder="Full name" value={resumeData.personalInfo.fullName} onChange={e => updatePersonalInfo({ fullName: e.target.value })} className="rounded-md border border-slate-300 px-3 py-2" />
-            <input aria-label="Email" placeholder="Email" value={resumeData.personalInfo.email} onChange={e => updatePersonalInfo({ email: e.target.value })} className="rounded-md border border-slate-300 px-3 py-2" />
-            <input aria-label="Phone" placeholder="Phone" value={resumeData.personalInfo.phone} onChange={e => updatePersonalInfo({ phone: e.target.value })} className="rounded-md border border-slate-300 px-3 py-2" />
-            <input aria-label="Location" placeholder="Location" value={resumeData.personalInfo.location} onChange={e => updatePersonalInfo({ location: e.target.value })} className="rounded-md border border-slate-300 px-3 py-2" />
-            <textarea aria-label="Professional summary" placeholder="Professional summary" value={resumeData.summary} onChange={e => updateSummary(e.target.value)} className="min-h-28 rounded-md border border-slate-300 px-3 py-2" />
-            <textarea aria-label="Skills" placeholder="Skills, comma separated" value={resumeData.skills.join(', ')} onChange={e => updateSkills(e.target.value.split(',').map(s => s.trim()).filter(Boolean))} className="min-h-20 rounded-md border border-slate-300 px-3 py-2" />
+            {builderStep === 'personal' && <>
+              <input aria-label="Full name" placeholder="Full name" value={resumeData.personalInfo.fullName} onChange={e => updatePersonalInfo({ fullName: e.target.value })} className="rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
+              <input aria-label="Email" placeholder="Email" value={resumeData.personalInfo.email} onChange={e => updatePersonalInfo({ email: e.target.value })} className="rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
+              <input aria-label="Phone" placeholder="Phone" value={resumeData.personalInfo.phone} onChange={e => updatePersonalInfo({ phone: e.target.value })} className="rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
+              <input aria-label="Location" placeholder="Location" value={resumeData.personalInfo.location} onChange={e => updatePersonalInfo({ location: e.target.value })} className="rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
+              <textarea aria-label="Professional summary" placeholder="Professional summary" value={resumeData.summary} onChange={e => updateSummary(e.target.value)} className="min-h-28 rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
+            </>}
+            {builderStep === 'experience' && <EditableList items={resumeData.experience} empty="No experience added." onAdd={addCurrentItem} render={(item) => <>
+              <input placeholder="Position" value={item.position} onChange={e => updateExperience(item.id, { position: e.target.value })} className="rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
+              <input placeholder="Company" value={item.company} onChange={e => updateExperience(item.id, { company: e.target.value })} className="rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
+              <textarea placeholder="Achievement bullets, one per line" value={item.bullets.join('\n')} onChange={e => updateExperience(item.id, { bullets: e.target.value.split('\n').filter(Boolean) })} className="min-h-24 rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
+            </>} />}
+            {builderStep === 'education' && <EditableList items={resumeData.education} empty="No education added." onAdd={addCurrentItem} render={(item) => <>
+              <input placeholder="Degree" value={item.degree} onChange={e => updateEducation(item.id, { degree: e.target.value })} className="rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
+              <input placeholder="Institution" value={item.institution} onChange={e => updateEducation(item.id, { institution: e.target.value })} className="rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
+            </>} />}
+            {builderStep === 'skills' && <textarea aria-label="Skills" placeholder="Skills, comma separated" value={resumeData.skills.join(', ')} onChange={e => updateSkills(e.target.value.split(',').map(s => s.trim()).filter(Boolean))} className="min-h-32 rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />}
+            {builderStep === 'projects' && <EditableList items={resumeData.projects} empty="No projects added." onAdd={addCurrentItem} render={(item) => <>
+              <input placeholder="Project name" value={item.name} onChange={e => updateProject(item.id, { name: e.target.value })} className="rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
+              <input placeholder="Technologies, comma separated" value={item.technologies.join(', ')} onChange={e => updateProject(item.id, { technologies: e.target.value.split(',').map(v => v.trim()).filter(Boolean) })} className="rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
+            </>} />}
+            {builderStep === 'certifications' && <EditableList items={resumeData.certifications} empty="No certifications added." onAdd={addCurrentItem} render={(item) => <>
+              <input placeholder="Certification" value={item.name} onChange={e => updateCertification(item.id, { name: e.target.value })} className="rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
+              <input placeholder="Issuer" value={item.issuer} onChange={e => updateCertification(item.id, { issuer: e.target.value })} className="rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
+            </>} />}
+            {builderStep === 'languages' && <textarea aria-label="Languages" placeholder="Languages, comma separated" value={resumeData.languages.join(', ')} onChange={e => updateLanguages(e.target.value.split(',').map(s => s.trim()).filter(Boolean))} className="min-h-28 rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />}
+            {builderStep === 'preview' && <p className="text-sm text-slate-600 dark:text-slate-300">Review the live preview, save a draft, or download the CV.</p>}
+            <div className="flex gap-2">
+              <button onClick={nextStep} className="rounded-md bg-ink px-4 py-2 text-sm font-semibold text-white dark:bg-white dark:text-ink">Next</button>
+              {['experience','education','projects','certifications'].includes(builderStep) && <button onClick={addCurrentItem} className="inline-flex items-center gap-2 rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold dark:border-slate-700"><Plus size={16} /> Add</button>}
+            </div>
           </div>
         </div>
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
+        <div className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
           <div className="grid gap-3">
             <select aria-label="Country format" value={resumeData.country} onChange={e => setCountry(e.target.value as CountryCode)} className="rounded-md border border-slate-300 px-3 py-2">
               {countryFormats.map(country => <option key={country.code} value={country.code}>{country.name}</option>)}
@@ -54,13 +105,19 @@ export function BuilderClient() {
             <select aria-label="Template" value={resumeData.template} onChange={e => setTemplate(e.target.value as ResumeTemplateId)} className="rounded-md border border-slate-300 px-3 py-2">
               {resumeTemplates.map(template => <option key={template.id} value={template.id}>{template.name}</option>)}
             </select>
-            <button onClick={() => saveDraft()} className="inline-flex items-center justify-center gap-2 rounded-md bg-forge px-4 py-2 text-sm font-semibold text-white"><Save size={16} /> Save draft</button>
+            <button onClick={persistDraft} className="inline-flex items-center justify-center gap-2 rounded-md bg-forge px-4 py-2 text-sm font-semibold text-white"><Save size={16} /> {draftSaveStatus === 'saving' ? 'Saving...' : 'Save draft'}</button>
+            <button onClick={() => window.print()} className="inline-flex items-center justify-center gap-2 rounded-md bg-ink px-4 py-2 text-sm font-semibold text-white dark:bg-white dark:text-ink"><Download size={16} /> Download CV</button>
           </div>
         </div>
       </section>
-      <section className="overflow-x-auto rounded-lg border border-slate-200 bg-slate-100 p-4">
+      <section className="resume-print-area overflow-x-auto rounded-lg border border-slate-200 bg-slate-100 p-4 dark:border-slate-800 dark:bg-slate-900">
         <TemplateProvider />
       </section>
     </div>
   );
+}
+
+function EditableList<T extends { id: string }>({ items, empty, onAdd, render }: { items: T[]; empty: string; onAdd: () => void; render: (item: T) => React.ReactNode }) {
+  if (!items.length) return <button onClick={onAdd} className="rounded-md border border-dashed border-slate-300 px-4 py-8 text-sm font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300">{empty} Add one.</button>;
+  return <div className="grid gap-4">{items.map(item => <div key={item.id} className="grid gap-2 rounded-md border border-slate-200 p-3 dark:border-slate-800">{render(item)}</div>)}</div>;
 }

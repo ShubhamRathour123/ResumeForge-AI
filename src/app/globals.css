@@ -16,6 +16,11 @@ body {
   color: #111827;
 }
 
+.dark body {
+  background: #020617;
+  color: #f8fafc;
+}
+
 button,
 input,
 textarea,
@@ -24,7 +29,17 @@ select {
 }
 
 @media print {
+  @page {
+    margin: 0.35in;
+  }
+
   body {
     background: #fff;
+  }
+
+  .resume-print-area {
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
   }
 }
