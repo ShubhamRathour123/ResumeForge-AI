@@ -1,7 +1,9 @@
 'use client';
 
 import { Download, Plus, Save } from 'lucide-react';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { usePDF } from '@react-pdf/renderer';
+import { ResumePDFDocument } from '@/components/ResumePDFDocument';
 import { TemplateProvider } from '@/components/templates/TemplateProvider';
 import { countryFormats } from '@/data/countries';
 import { professionPresets } from '@/data/professions';
@@ -22,8 +24,13 @@ const steps: { id: BuilderStep; label: string }[] = [
 
 export function BuilderClient() {
   const saveTimer = useRef<ReturnType<typeof setTimeout>>();
-  const { builderStep, resumeData, draftSaveStatus, setBuilderStep, setCountry, setTemplate, updatePersonalInfo, updateSummary, updateSkills, updateLanguages, addExperience, updateExperience, addEducation, updateEducation, addProject, updateProject, addCertification, updateCertification, loadProfessionPreset, saveDraft, setDraftSaveStatus } = useResumeStore();
+  const { builderStep, resumeData, draftSaveStatus, setBuilderStep, setCountry, setTemplate, updatePersonalInfo, updateSummary, updateSkills, addSkill, updateLanguages, addLanguage, addExperience, updateExperience, deleteExperience, addEducation, updateEducation, addProject, updateProject, addCertification, updateCertification, loadProfessionPreset, saveDraft, setDraftSaveStatus } = useResumeStore();
+  const [pdfInstance, updatePdf] = usePDF({ document: <ResumePDFDocument resume={resumeData} /> });
   const stepIndex = steps.findIndex(step => step.id === builderStep);
+
+  useEffect(() => {
+    updatePdf(<ResumePDFDocument resume={resumeData} />);
+  }, [resumeData, updatePdf]);
 
   const addCurrentItem = () => {
     if (builderStep === 'experience') addExperience({ id: crypto.randomUUID(), company: '', position: '', location: '', startDate: '', endDate: '', current: false, bullets: [''] });
@@ -68,7 +75,7 @@ export function BuilderClient() {
               <input aria-label="Location" placeholder="Location" value={resumeData.personalInfo.location} onChange={e => updatePersonalInfo({ location: e.target.value })} className="rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
               <textarea aria-label="Professional summary" placeholder="Professional summary" value={resumeData.summary} onChange={e => updateSummary(e.target.value)} className="min-h-28 rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
             </>}
-            {builderStep === 'experience' && <EditableList items={resumeData.experience} empty="No experience added." onAdd={addCurrentItem} render={(item) => <>
+            {builderStep === 'experience' && <EditableList items={resumeData.experience} empty="No experience added." onAdd={addCurrentItem} onDelete={deleteExperience} render={(item) => <>
               <input placeholder="Position" value={item.position} onChange={e => updateExperience(item.id, { position: e.target.value })} className="rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
               <input placeholder="Company" value={item.company} onChange={e => updateExperience(item.id, { company: e.target.value })} className="rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
               <textarea placeholder="Achievement bullets, one per line" value={item.bullets.join('\n')} onChange={e => updateExperience(item.id, { bullets: e.target.value.split('\n').filter(Boolean) })} className="min-h-24 rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
@@ -77,7 +84,7 @@ export function BuilderClient() {
               <input placeholder="Degree" value={item.degree} onChange={e => updateEducation(item.id, { degree: e.target.value })} className="rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
               <input placeholder="Institution" value={item.institution} onChange={e => updateEducation(item.id, { institution: e.target.value })} className="rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
             </>} />}
-            {builderStep === 'skills' && <textarea aria-label="Skills" placeholder="Skills, comma separated" value={resumeData.skills.join(', ')} onChange={e => updateSkills(e.target.value.split(',').map(s => s.trim()).filter(Boolean))} className="min-h-32 rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />}
+            {builderStep === 'skills' && <div className="grid gap-2">{resumeData.skills.map((skill, index) => <input key={index} aria-label={`Skill ${index + 1}`} placeholder="Skill" value={skill} onChange={e => updateSkills(resumeData.skills.map((value, i) => i === index ? e.target.value : value))} className="rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />)}<button onClick={addSkill} className="inline-flex items-center justify-center gap-2 rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold dark:border-slate-700"><Plus size={16} /> Add Skill</button></div>}
             {builderStep === 'projects' && <EditableList items={resumeData.projects} empty="No projects added." onAdd={addCurrentItem} render={(item) => <>
               <input placeholder="Project name" value={item.name} onChange={e => updateProject(item.id, { name: e.target.value })} className="rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
               <input placeholder="Technologies, comma separated" value={item.technologies.join(', ')} onChange={e => updateProject(item.id, { technologies: e.target.value.split(',').map(v => v.trim()).filter(Boolean) })} className="rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
@@ -86,7 +93,7 @@ export function BuilderClient() {
               <input placeholder="Certification" value={item.name} onChange={e => updateCertification(item.id, { name: e.target.value })} className="rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
               <input placeholder="Issuer" value={item.issuer} onChange={e => updateCertification(item.id, { issuer: e.target.value })} className="rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
             </>} />}
-            {builderStep === 'languages' && <textarea aria-label="Languages" placeholder="Languages, comma separated" value={resumeData.languages.join(', ')} onChange={e => updateLanguages(e.target.value.split(',').map(s => s.trim()).filter(Boolean))} className="min-h-28 rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />}
+            {builderStep === 'languages' && <div className="grid gap-2">{resumeData.languages.map((language, index) => <input key={index} aria-label={`Language ${index + 1}`} placeholder="Language" value={language} onChange={e => updateLanguages(resumeData.languages.map((value, i) => i === index ? e.target.value : value))} className="rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />)}<button onClick={addLanguage} className="inline-flex items-center justify-center gap-2 rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold dark:border-slate-700"><Plus size={16} /> Add Language</button></div>}
             {builderStep === 'preview' && <p className="text-sm text-slate-600 dark:text-slate-300">Review the live preview, save a draft, or download the CV.</p>}
             <div className="flex gap-2">
               <button onClick={nextStep} className="rounded-md bg-ink px-4 py-2 text-sm font-semibold text-white dark:bg-white dark:text-ink">Next</button>
@@ -106,7 +113,7 @@ export function BuilderClient() {
               {resumeTemplates.map(template => <option key={template.id} value={template.id}>{template.name}</option>)}
             </select>
             <button onClick={persistDraft} className="inline-flex items-center justify-center gap-2 rounded-md bg-forge px-4 py-2 text-sm font-semibold text-white"><Save size={16} /> {draftSaveStatus === 'saving' ? 'Saving...' : 'Save draft'}</button>
-            <button onClick={() => window.print()} className="inline-flex items-center justify-center gap-2 rounded-md bg-ink px-4 py-2 text-sm font-semibold text-white dark:bg-white dark:text-ink"><Download size={16} /> Download CV</button>
+            <a href={pdfInstance.url ?? undefined} download={`${resumeData.personalInfo.fullName || 'resume'}-cv.pdf`} aria-disabled={!pdfInstance.url || pdfInstance.loading} className={`inline-flex items-center justify-center gap-2 rounded-md bg-ink px-4 py-2 text-sm font-semibold text-white dark:bg-white dark:text-ink ${!pdfInstance.url || pdfInstance.loading ? 'pointer-events-none opacity-50' : ''}`}><Download size={16} /> {pdfInstance.loading ? 'Compiling PDF...' : 'Download CV'}</a>
           </div>
         </div>
       </section>
@@ -117,7 +124,7 @@ export function BuilderClient() {
   );
 }
 
-function EditableList<T extends { id: string }>({ items, empty, onAdd, render }: { items: T[]; empty: string; onAdd: () => void; render: (item: T) => React.ReactNode }) {
+function EditableList<T extends { id: string }>({ items, empty, onAdd, onDelete, render }: { items: T[]; empty: string; onAdd: () => void; onDelete?: (id: string) => void; render: (item: T) => React.ReactNode }) {
   if (!items.length) return <button onClick={onAdd} className="rounded-md border border-dashed border-slate-300 px-4 py-8 text-sm font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300">{empty} Add one.</button>;
-  return <div className="grid gap-4">{items.map(item => <div key={item.id} className="grid gap-2 rounded-md border border-slate-200 p-3 dark:border-slate-800">{render(item)}</div>)}</div>;
+  return <div className="grid gap-4">{items.map(item => <div key={item.id} className="grid gap-2 rounded-md border border-slate-200 p-3 dark:border-slate-800"><div className="flex justify-end">{onDelete && <button onClick={() => onDelete(item.id)} className="rounded-md px-2 py-1 text-xs font-semibold text-signal hover:bg-rose-50 dark:hover:bg-rose-950">Delete</button>}</div>{render(item)}</div>)}</div>;
 }

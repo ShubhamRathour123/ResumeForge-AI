@@ -39,6 +39,7 @@ interface ResumeState {
   updatePersonalInfo:(i:Partial<ResumeState['resumeData']['personalInfo']>)=>void;
   updateSummary:(s:string)=>void;
   updateSkills:(skills:string[])=>void;
+  addSkill:()=>void;
   addEducation:(e:Education)=>void;
   updateEducation:(id:string,e:Partial<Education>)=>void;
   addProject:(p:Project)=>void;
@@ -46,8 +47,10 @@ interface ResumeState {
   addCertification:(c:AdvancedCertifications)=>void;
   updateCertification:(id:string,c:Partial<AdvancedCertifications>)=>void;
   updateLanguages:(languages:string[])=>void;
+  addLanguage:()=>void;
   addExperience:(e:WorkExperience)=>void;
   updateExperience:(id:string,e:Partial<WorkExperience>)=>void;
+  deleteExperience:(id:string)=>void;
   updateCoverLetter:(c:Partial<CoverLetterData>)=>void;
   setCoverLetterBody:(body:string)=>void;
   analyzeAts:(jobDescription:string)=>void;
@@ -70,6 +73,7 @@ export const useResumeStore = create<ResumeState>((set) => ({
   updatePersonalInfo: (info) => set(s => ({ resumeData: { ...s.resumeData, personalInfo: { ...s.resumeData.personalInfo, ...info }, updatedAt: now() } })),
   updateSummary: (summary) => set(s => ({ resumeData: { ...s.resumeData, summary, updatedAt: now() } })),
   updateSkills: (skills) => set(s => ({ resumeData: { ...s.resumeData, skills, updatedAt: now() } })),
+  addSkill: () => set(s => ({ resumeData: { ...s.resumeData, skills: [...s.resumeData.skills, ''], updatedAt: now() } })),
   addEducation: (education) => set(s => ({ resumeData: { ...s.resumeData, education: [...s.resumeData.education, education], updatedAt: now() } })),
   updateEducation: (id, up) => set(s => ({ resumeData: { ...s.resumeData, education: s.resumeData.education.map(e => e.id === id ? { ...e, ...up } : e), updatedAt: now() } })),
   addProject: (project) => set(s => ({ resumeData: { ...s.resumeData, projects: [...s.resumeData.projects, project], updatedAt: now() } })),
@@ -77,8 +81,10 @@ export const useResumeStore = create<ResumeState>((set) => ({
   addCertification: (certification) => set(s => ({ resumeData: { ...s.resumeData, certifications: [...s.resumeData.certifications, certification], updatedAt: now() } })),
   updateCertification: (id, up) => set(s => ({ resumeData: { ...s.resumeData, certifications: s.resumeData.certifications.map(c => c.id === id ? { ...c, ...up } : c), updatedAt: now() } })),
   updateLanguages: (languages) => set(s => ({ resumeData: { ...s.resumeData, languages, updatedAt: now() } })),
+  addLanguage: () => set(s => ({ resumeData: { ...s.resumeData, languages: [...s.resumeData.languages, ''], updatedAt: now() } })),
   addExperience: (exp) => set(s => ({ resumeData: { ...s.resumeData, experience: [...s.resumeData.experience, exp], updatedAt: now() } })),
   updateExperience: (id, up) => set(s => ({ resumeData: { ...s.resumeData, experience: s.resumeData.experience.map(e => e.id === id ? { ...e, ...up } : e), updatedAt: now() } })),
+  deleteExperience: (id) => set(s => ({ resumeData: { ...s.resumeData, experience: s.resumeData.experience.filter(e => e.id !== id), updatedAt: now() } })),
   updateCoverLetter: (data) => set(s => ({ coverLetterData: { ...s.coverLetterData, ...data } })),
   setCoverLetterBody: (body) => set(s => ({ coverLetterData: { ...s.coverLetterData, bodyParagraphs: body.split(/\n{2,}/).map(p => p.trim()).filter(Boolean) } })),
   analyzeAts: (jobDescription) => set(s => {

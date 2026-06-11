@@ -4,6 +4,7 @@ import { BarChart3, CreditCard, FileText, TrendingUp, Users } from 'lucide-react
 import { SaasShell } from '@/components/SaasShell';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { secureEquals } from '@/lib/security';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,9 +27,10 @@ async function getMetrics() {
   }
 }
 
-export default async function AdminPage() {
+export default async function AdminPage({ searchParams }: { searchParams?: { adminId?: string } }) {
   const session = await getServerSession(authOptions);
-  if (session?.user?.email !== 'rathishubham641@gmail.com') redirect('/dashboard');
+  const hasAdminId = secureEquals(searchParams?.adminId, process.env.ADMIN_ACCESS_ID ?? '');
+  if (session?.user?.email !== 'rathishubham641@gmail.com' || !hasAdminId) redirect('/dashboard');
 
   const metrics = await getMetrics();
   const stats = [

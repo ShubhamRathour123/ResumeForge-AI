@@ -21,6 +21,14 @@ body {
   color: #f8fafc;
 }
 
+.text-ink {
+  color: #0f172a;
+}
+
+.dark .text-ink {
+  color: #f1f5f9;
+}
+
 button,
 input,
 textarea,
